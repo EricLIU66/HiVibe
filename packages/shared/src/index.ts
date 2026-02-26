@@ -2,6 +2,14 @@ export type EventCode = string;
 
 export type ParticipantToken = string;
 
+export type HostKey = string;
+
+export type RateLimitSettings = {
+  windowMs: number;
+  maxMessagesPerToken: number;
+  maxMessagesPerIp: number;
+};
+
 export type MessageKind = "wall" | "question";
 
 export type ModerationStatus = "pending" | "approved" | "hidden";
@@ -23,6 +31,7 @@ export type Message = {
 export type EventSettings = {
   requireLogin: boolean;
   preModeration: boolean;
+  rateLimit: RateLimitSettings;
 };
 
 export type Event = {
@@ -37,6 +46,34 @@ export type JoinEventPayload = {
   displayName: string;
   token?: ParticipantToken;
 };
+
+export type ModJoinPayload = {
+  code: EventCode;
+  hostKey: HostKey;
+};
+
+export type ModJoinAck =
+  | {
+      ok: true;
+      event: Event;
+      messages: Message[];
+      pendingCount: number;
+    }
+  | { ok: false; error: "EVENT_NOT_FOUND" | "UNAUTHORIZED" | "RATE_LIMITED" };
+
+export type ModUpdateSettingsPayload = {
+  code: EventCode;
+  hostKey: HostKey;
+  settings: Partial<{
+    requireLogin: boolean;
+    preModeration: boolean;
+    rateLimit: Partial<RateLimitSettings>;
+  }>;
+};
+
+export type ModUpdateSettingsAck =
+  | { ok: true; event: Event }
+  | { ok: false; error: "EVENT_NOT_FOUND" | "UNAUTHORIZED" | "INVALID_SETTINGS" };
 
 export type JoinEventAck =
   | {
@@ -83,6 +120,16 @@ export type UpvoteMessagePayload = {
   messageId: string;
 };
 
+export type ModUpdateMessagePayload = {
+  code: EventCode;
+  hostKey: HostKey;
+  messageId: string;
+};
+
+export type ModUpdateMessageAck =
+  | { ok: true; message: Message }
+  | { ok: false; error: "EVENT_NOT_FOUND" | "UNAUTHORIZED" | "MESSAGE_NOT_FOUND" };
+
 export type UpvoteMessageAck =
   | { ok: true; messageId: string; upvotes: number }
   | {
@@ -93,10 +140,31 @@ export type UpvoteMessageAck =
 export type ServerToClientEvents = {
   "event:message:created": (message: Message) => void;
   "event:message:updated": (message: Message) => void;
+
+  "mod:message:created": (message: Message) => void;
+  "mod:message:updated": (message: Message) => void;
+
+  "mod:pendingCount": (payload: { code: EventCode; pendingCount: number }) => void;
+  "mod:event:updated": (event: Event) => void;
 };
 
 export type ClientToServerEvents = {
   "event:join": (payload: JoinEventPayload, ack: (res: JoinEventAck) => void) => void;
+  "mod:join": (payload: ModJoinPayload, ack: (res: ModJoinAck) => void) => void;
   "message:create": (payload: CreateMessagePayload, ack: (res: CreateMessageAck) => void) => void;
   "message:upvote": (payload: UpvoteMessagePayload, ack: (res: UpvoteMessageAck) => void) => void;
+
+  "mod:message:approve": (
+    payload: ModUpdateMessagePayload,
+    ack: (res: ModUpdateMessageAck) => void
+  ) => void;
+  "mod:message:hide": (
+    payload: ModUpdateMessagePayload,
+    ack: (res: ModUpdateMessageAck) => void
+  ) => void;
+
+  "mod:event:updateSettings": (
+    payload: ModUpdateSettingsPayload,
+    ack: (res: ModUpdateSettingsAck) => void
+  ) => void;
 };

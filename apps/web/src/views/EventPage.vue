@@ -16,15 +16,11 @@ const error = ref<string | null>(null);
 
 const code = computed(() => String(route.params.code ?? "").toUpperCase());
 
-const visibleMessages = computed(() => {
-  return session.messages
+const myMessages = computed(() => {
+  return session.myMessages
     .filter((m) => m.kind === tab.value)
-    .filter((m) => m.status === "approved")
     .slice()
-    .sort((a, b) => {
-      if (tab.value === "question") return b.upvotes - a.upvotes || a.createdAt - b.createdAt;
-      return a.createdAt - b.createdAt;
-    });
+    .sort((a, b) => b.createdAt - a.createdAt);
 });
 
 async function ensureJoined() {
@@ -40,7 +36,7 @@ async function onSend() {
   error.value = null;
   sending.value = true;
   try {
-    const ack = await session.createMessage(tab.value, content.value);
+    const ack = await session.createMyMessage(tab.value, content.value);
     if (!ack.ok) {
       error.value = ack.error;
       return;
@@ -51,10 +47,11 @@ async function onSend() {
   }
 }
 
-async function onUpvote(messageId: string) {
-  const ack = await session.upvoteMessage(messageId);
-  if (!ack.ok) error.value = ack.error;
+function fmtTime(ms: number) {
+  return new Date(ms).toLocaleString();
 }
+
+// Participants only see their own message history on this page.
 </script>
 
 <template>
@@ -79,18 +76,17 @@ async function onUpvote(messageId: string) {
     </section>
 
     <section style="margin-top: 24px">
-      <h3 style="margin: 0 0 8px">{{ tab === 'wall' ? '最新留言' : '热门问题' }}</h3>
-      <div v-if="visibleMessages.length === 0" style="opacity: 0.7">暂无</div>
-
+      <h3 style="margin: 0 0 8px">我的消息</h3>
+      <div v-if="myMessages.length === 0" style="opacity: 0.7">暂无</div>
       <article
-        v-for="m in visibleMessages"
+        v-for="m in myMessages"
         :key="m.id"
-        style="border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 8px"
+        style="border: 1px solid #eee; border-radius: 8px; padding: 10px; margin-bottom: 8px"
       >
         <p style="margin: 0 0 8px">{{ m.content }}</p>
-        <footer style="display: flex; justify-content: space-between; gap: 12px; opacity: 0.8">
-          <span>{{ m.createdBy.displayName }}</span>
-          <button v-if="tab === 'question'" @click="onUpvote(m.id)">顶 ({{ m.upvotes }})</button>
+        <footer style="display: flex; flex-wrap: wrap; gap: 12px; opacity: 0.75; font-size: 13px">
+          <span>{{ fmtTime(m.createdAt) }}</span>
+          <span>status: {{ m.status }}</span>
         </footer>
       </article>
     </section>
