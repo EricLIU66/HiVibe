@@ -1,0 +1,19 @@
+{
+  "name": "hivibe",
+  "private": true,
+  "version": "0.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run -w @hivibe/web dev",
+    "dev:api": "npm run -w @hivibe/api dev",
+    "build:web": "npm run -w @hivibe/web build",
+    "build:api": "npm run -w @hivibe/api build",
+    "build": "npm run build:api && npm run build:web",
+    "typecheck:web": "npm run -w @hivibe/web typecheck",
+    "typecheck:api": "npm run -w @hivibe/api typecheck",
+    "typecheck": "npm run typecheck:api && npm run typecheck:web"
+  }
+}
